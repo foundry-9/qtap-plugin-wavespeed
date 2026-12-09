@@ -1,6 +1,6 @@
 {
   "name": "@quilltap/qtap-plugin-wavespeed",
-  "version": "1.0.4",
+  "version": "2.0.0",
   "description": "WaveSpeed image provider plugin for Quilltap",
   "main": "dist/index.js",
   "license": "MIT",
@@ -18,35 +18,27 @@
   ],
   "type": "commonjs",
   "scripts": {
-    "build": "esbuild index.ts --bundle --platform=node --outfile=dist/index.js --format=cjs",
+    "build": "node build.mjs",
     "clean": "rm -rf dist",
     "prepublishOnly": "npm run build"
   },
-  "peerDependencies": {
-    "@quilltap/plugin-types": "^2.2.0",
-    "@quilltap/plugin-utils": "^2.2.0"
-  },
-  "peerDependenciesMeta": {
-    "@quilltap/plugin-types": {
-      "optional": false
-    },
-    "@quilltap/plugin-utils": {
-      "optional": false
-    }
-  },
   "devDependencies": {
-    "@quilltap/plugin-types": "^2.5.5",
-    "@quilltap/plugin-utils": "^2.2.19",
+    "@quilltap/plugin-sdk": "^1.0.0",
     "@types/node": "^24.13.3",
-    "esbuild": "^0.28.1"
+    "esbuild": "^0.28.1",
+    "zod": "^4.6.7"
   },
   "dependencies": {
-    "wavespeed": "^0.2.5"
+    "wavespeed": "^0.3.5"
   },
   "publishConfig": {
     "access": "public"
   },
   "allowScripts": {
     "esbuild@0.28.1": true
+  },
+  "quilltap": {
+    "contract": 1,
+    "sdkVersion": "1.0.0"
   }
 }

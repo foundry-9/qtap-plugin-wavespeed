@@ -1,10 +1,13 @@
 import { Client } from 'wavespeed';
+import { PLUGIN_ERROR_CODES } from '@quilltap/plugin-sdk';
 import type {
+  GeneratedImage,
   ImageGenParams,
-  ImageGenProvider,
   ImageGenResponse,
   ImageOrientation,
-} from './types';
+  ImageProvider,
+} from '@quilltap/plugin-sdk';
+import { downloadImage, pluginError } from '@quilltap/plugin-sdk/runtime';
 
 const API_BASE_URL = 'https://api.wavespeed.ai';
 const DEFAULT_MODEL = 'wavespeed-ai/z-image/turbo';
@@ -41,8 +44,6 @@ const ORIENTATION_TO_SIZE: Record<ImageOrientation, string> = {
   portrait: '1024x1536',
 };
 
-type GeneratedImage = ImageGenResponse['images'][number];
-
 interface WaveSpeedModelSchema {
   type?: string;
   method?: string;
@@ -66,7 +67,7 @@ interface WaveSpeedListModelsResponse {
   data?: WaveSpeedModelRecord[];
 }
 
-export class WaveSpeedImageProvider implements ImageGenProvider {
+export class WaveSpeedImageProvider implements ImageProvider {
   readonly provider = 'WAVESPEED';
   readonly supportedModels = [...FALLBACK_MODELS];
 
@@ -75,7 +76,7 @@ export class WaveSpeedImageProvider implements ImageGenProvider {
     apiKey: string
   ): Promise<ImageGenResponse> {
     if (!apiKey?.trim()) {
-      throw new Error('WaveSpeed API key is required');
+      throw pluginError(PLUGIN_ERROR_CODES.AUTH, 'WaveSpeed API key is required');
     }
 
     if (!params.prompt?.trim()) {
@@ -201,17 +202,12 @@ export class WaveSpeedImageProvider implements ImageGenProvider {
     }
 
     if (this.looksLikeUrl(trimmed)) {
-      const response = await fetch(trimmed);
-      if (!response.ok) {
-        throw new Error(`Failed to download generated image: ${response.status}`);
-      }
-
-      const arrayBuffer = await response.arrayBuffer();
+      // The link is WaveSpeed's choice, not ours, so it goes through the
+      // host's guarded fetch.
+      const image = await downloadImage(trimmed, { label: 'WaveSpeed' });
       return {
-        data: Buffer.from(arrayBuffer).toString('base64'),
-        mimeType:
-          response.headers.get('content-type')?.split(';')[0] ??
-          guessMimeTypeFromUrl(trimmed),
+        data: image.data,
+        mimeType: image.mimeType,
         revisedPrompt,
         url: trimmed,
       };
@@ -251,7 +247,10 @@ async function fetchAvailableModelsFromApi(apiKey: string): Promise<string[]> {
   });
 
   if (response.status === 401 || response.status === 403) {
-    throw new Error('WaveSpeed API key is invalid or unauthorized');
+    throw pluginError(
+      PLUGIN_ERROR_CODES.AUTH,
+      'WaveSpeed API key is invalid or unauthorized'
+    );
   }
 
   if (!response.ok) {
@@ -324,16 +323,4 @@ function normalizeSize(
   }
 
   return DEFAULT_SIZE;
-}
-
-function guessMimeTypeFromUrl(url: string): string {
-  if (/\.jpe?g($|\?)/i.test(url)) {
-    return 'image/jpeg';
-  }
-
-  if (/\.webp($|\?)/i.test(url)) {
-    return 'image/webp';
-  }
-
-  return 'image/png';
 }

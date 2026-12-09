@@ -1,8 +1,10 @@
 import type {
   ImageGenerationModelInfo,
   ImageOrientationSupport,
-  LLMProviderPlugin,
-} from './types';
+  ProviderConfigRequirements,
+  ProviderMetadata,
+  ProviderPlugin,
+} from '@quilltap/plugin-sdk';
 import { WaveSpeedImageProvider } from './image-provider';
 
 const SUPPORTED_SIZES = [
@@ -27,36 +29,18 @@ const ORIENTATION_SUPPORT: ImageOrientationSupport = {
   portrait: { size: '1024x1536', nominalWidth: 1024, nominalHeight: 1536 },
 };
 
-const metadata = {
+const metadata: ProviderMetadata = {
   providerName: 'WAVESPEED',
   displayName: 'WaveSpeed',
   description:
     'Fast text-to-image generation with WaveSpeedAI Z Image models',
-  colors: {
-    bg: 'bg-cyan-100',
-    text: 'text-cyan-900',
-    icon: 'text-cyan-600',
-  },
   abbreviation: 'WS',
-} as const;
+};
 
-const config = {
+const config: ProviderConfigRequirements = {
   requiresApiKey: true,
   requiresBaseUrl: false,
   apiKeyLabel: 'WaveSpeed API Key',
-} as const;
-
-const capabilities = {
-  chat: false,
-  imageGeneration: true,
-  embeddings: false,
-  webSearch: false,
-} as const;
-
-const attachmentSupport = {
-  supportsAttachments: false,
-  supportedMimeTypes: [] as string[],
-  description: 'No file attachments supported',
 };
 
 const imageModels: ImageGenerationModelInfo[] = [
@@ -79,39 +63,29 @@ const imageModels: ImageGenerationModelInfo[] = [
   },
 ];
 
-export const plugin: LLMProviderPlugin = {
+export const plugin: ProviderPlugin = {
   metadata,
   config,
-  capabilities,
-  attachmentSupport,
-
-  createProvider: () => {
-    throw new Error('WaveSpeed only supports image generation');
-  },
-
-  createImageProvider: () => new WaveSpeedImageProvider(),
-
-  getAvailableModels: async (apiKey: string) => {
-    const provider = new WaveSpeedImageProvider();
-    return provider.getAvailableModels(apiKey);
-  },
 
   validateApiKey: async (apiKey: string) => {
     const provider = new WaveSpeedImageProvider();
     return provider.validateApiKey(apiKey);
   },
 
-  getImageGenerationModels: () => imageModels,
+  image: {
+    createProvider: () => new WaveSpeedImageProvider(),
 
-  getImageProviderConstraints: () => ({
-    maxPromptBytes: 4000,
-    promptConstraintWarning:
-      'Short, concrete prompts tend to work best for WaveSpeed image generation.',
-    maxImagesPerRequest: 1,
-    supportedSizes: SUPPORTED_SIZES,
-    supportedAspectRatios: SUPPORTED_ASPECT_RATIOS,
-    orientationSupport: ORIENTATION_SUPPORT,
-    promptingGuidance: `# WaveSpeed Image Prompting Guide
+    getModels: () => imageModels,
+
+    getConstraints: () => ({
+      maxPromptBytes: 4000,
+      promptConstraintWarning:
+        'Short, concrete prompts tend to work best for WaveSpeed image generation.',
+      maxImagesPerRequest: 1,
+      supportedSizes: SUPPORTED_SIZES,
+      supportedAspectRatios: SUPPORTED_ASPECT_RATIOS,
+      orientationSupport: ORIENTATION_SUPPORT,
+      promptingGuidance: `# WaveSpeed Image Prompting Guide
 
 ## Recommended structure
 Subject + setting + style + lighting + camera/composition details
@@ -124,7 +98,8 @@ Example: "A red fox standing in a neon-lit Tokyo alley, cinematic photography, r
 - Use the Turbo model for fast iterations
 - Use the Base model when you want more control or a negative prompt
 - Keep prompts concise and specific`,
-  }),
+    }),
+  },
 
   icon: {
     svg: `<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">

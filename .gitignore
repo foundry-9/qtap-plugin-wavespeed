@@ -140,3 +140,6 @@ vite.config.ts.timestamp-*
 
 .vscode
 .DS_Store
+
+# Images written by test-wavespeed.ts
+test-output-*.png

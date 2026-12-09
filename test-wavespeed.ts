@@ -11,8 +11,32 @@
  */
 
 import { writeFileSync } from 'fs';
+import { createTestHost } from '@quilltap/plugin-sdk/testing';
 import { WaveSpeedImageProvider } from './image-provider';
 import { plugin } from './index';
+
+// Outside Quilltap there is no host, so stand one in. Its "guarded" fetch is a
+// plain fetch here: good enough for a manual test, not what the host does.
+createTestHost({
+  safeFetch: async (url, options) => {
+    const response = await fetch(url, {
+      method: options.method,
+      headers: options.headers,
+      body: options.body as BodyInit | undefined,
+      signal: options.signal,
+    });
+    return {
+      url: response.url,
+      status: response.status,
+      statusText: response.statusText,
+      ok: response.ok,
+      headers: response.headers,
+      body: new Uint8Array(await response.arrayBuffer()),
+      truncated: false,
+      redirected: response.redirected,
+    };
+  },
+});
 
 const apiKey = process.env.WAVESPEED_API_KEY;
 if (!apiKey) {
@@ -50,7 +74,7 @@ async function main() {
 
   // --- 2. List built-in models ------------------------------------------------
   console.log('Built-in image models:');
-  for (const m of plugin.getImageGenerationModels!()) {
+  for (const m of plugin.image!.getModels!()) {
     console.log(`  ${m.id}  —  ${m.name} (${m.description})`);
   }
 
@@ -76,14 +100,14 @@ async function main() {
 
   for (const [i, image] of response.images.entries()) {
     const filename = `test-output-${i}.png`;
-    const buf = Buffer.from(image.data, 'base64');
+    const buf = Buffer.from(image.data ?? '', 'base64');
     writeFileSync(filename, buf);
     console.log(`Saved ${filename} (${(buf.length / 1024).toFixed(1)} KB)`);
     if (image.revisedPrompt) {
       console.log(`  Revised prompt: ${image.revisedPrompt}`);
     }
-    if ((image as any).url) {
-      console.log(`  Remote URL: ${(image as any).url}`);
+    if (image.url) {
+      console.log(`  Remote URL: ${image.url}`);
     }
   }
 
